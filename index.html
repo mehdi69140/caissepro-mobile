@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1117">
+<title>CaissePro</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--txt:#e6edf3;--txt2:#8b949e;--green:#3fb950;--blue:#58a6ff;--orange:#f0883e;--red:#f85149;--purple:#bc8cff;--yellow:#e3b341;--r:12px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+.header{position:sticky;top:0;z-index:100;background:rgba(13,17,23,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;gap:12px}
+.header-logo{font-size:22px}.header-info{flex:1}
+.header-nom{font-size:15px;font-weight:800}.header-status{font-size:11px;color:var(--txt2);font-family:'Space Mono',monospace;margin-top:1px;display:flex;align-items:center;gap:5px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}.dot.off{background:var(--red);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.btn-hdr{background:var(--bg3);border:1px solid var(--border);color:var(--txt);padding:7px 12px;border-radius:8px;font-size:13px;font-family:'Syne',sans-serif;font-weight:600;cursor:pointer}
+#config-panel{background:var(--bg2);border-bottom:1px solid var(--border);padding:16px}
+#config-panel input{width:100%;padding:12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--txt);font-size:14px;font-family:'Space Mono',monospace;outline:none;margin-bottom:10px}
+#config-panel input:focus{border-color:var(--blue)}
+.btn-connect{width:100%;padding:13px;background:var(--blue);color:#000;font-weight:800;font-size:15px;font-family:'Syne',sans-serif;border:none;border-radius:8px;cursor:pointer}
+.cfg-hint{font-size:11px;color:var(--txt2);margin-top:8px;text-align:center;font-family:'Space Mono',monospace}
+.nav{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav-btn{flex:0 0 auto;padding:12px 15px;font-size:12px;font-weight:700;font-family:'Syne',sans-serif;color:var(--txt2);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.nav-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+.content{padding:14px;padding-bottom:44px}
+.section{display:none}.section.active{display:block}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px 12px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-card.green::before{background:var(--green)}.kpi-card.blue::before{background:var(--blue)}
+.kpi-card.orange::before{background:var(--orange)}.kpi-card.red::before{background:var(--red)}
+.kpi-card.purple::before{background:var(--purple)}.kpi-card.yellow::before{background:var(--yellow)}
+.kpi-label{font-size:10px;color:var(--txt2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.kpi-val{font-size:20px;font-weight:800;line-height:1}.kpi-val.small{font-size:15px}
+.kpi-sub{font-size:11px;color:var(--txt2);margin-top:4px;font-family:'Space Mono',monospace}
+.period-bar{display:flex;gap:7px;margin-bottom:13px;overflow-x:auto;scrollbar-width:none}
+.period-btn{flex:0 0 auto;padding:6px 13px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;color:var(--txt2);font-size:12px;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer}
+.period-btn.active{background:var(--blue);border-color:var(--blue);color:#000}
+.chart-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.chart-title{font-size:11px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.chart-bars{display:flex;align-items:flex-end;gap:3px;height:80px}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bar{width:100%;background:var(--blue);border-radius:3px 3px 0 0;cursor:pointer;position:relative;transition:height .4s}
+.bar:hover{background:var(--purple)}
+.bar-label{font-size:8px;color:var(--txt2);font-family:'Space Mono',monospace;white-space:nowrap;overflow:hidden;max-width:28px;text-align:center}
+.bar-tip{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--txt);color:var(--bg);padding:3px 6px;border-radius:4px;font-size:9px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+.bar:hover .bar-tip{opacity:1}
+.tc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:13px}
+.th{padding:10px 13px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.08em;display:flex;justify-content:space-between;align-items:center}
+.tcount{background:var(--bg3);border-radius:20px;padding:2px 9px;font-size:11px;color:var(--blue)}
+.row{padding:11px 13px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;transition:background .1s}
+.row:last-child{border-bottom:none}.row:active{background:var(--bg3)}
+.ri{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.rb{flex:1;min-width:0}.rt{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs{font-size:11px;color:var(--txt2);margin-top:2px;font-family:'Space Mono',monospace}
+.rr{text-align:right;flex-shrink:0}
+.ra{font-size:13px;font-weight:800;color:var(--green)}.ra.neg{color:var(--red)}
+.badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700;margin-top:3px;display:inline-block}
+.bg{background:rgba(63,185,80,.15);color:var(--green)}.br{background:rgba(248,81,73,.15);color:var(--red)}
+.bo{background:rgba(240,136,62,.15);color:var(--orange)}.bb{background:rgba(88,166,255,.15);color:var(--blue)}
+.search{width:100%;padding:10px 13px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--txt);font-size:14px;font-family:'Syne',sans-serif;outline:none;margin-bottom:10px}
+.search:focus{border-color:var(--blue)}.search::placeholder{color:var(--txt2)}
+.loader{display:flex;align-items:center;justify-content:center;height:90px;gap:10px;color:var(--txt2);font-size:14px}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--blue);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:30px;color:var(--txt2);font-size:14px}
+.rank-list{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}
+.rank-item{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.rank-num{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0}
+.r1{background:rgba(227,179,65,.2);color:var(--yellow)}.r2{background:rgba(139,148,158,.15);color:#aaa}
+.r3{background:rgba(240,136,62,.15);color:var(--orange)}.rn{background:var(--bg3);color:var(--txt2)}
+.alerte{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);border-radius:var(--r);padding:11px 13px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.pbar{height:4px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:5px}
+.pfill{height:100%;border-radius:3px;transition:width .5s}
+.ibg{height:4px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:3px}
+.ibf{height:100%;border-radius:3px;background:var(--green);transition:width .4s}
+/* boutons */
+.btn{border:none;border-radius:8px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:'Syne',sans-serif}
+.btn-g{background:var(--green);color:#000}.btn-r{background:var(--red);color:#fff}
+.btn-b{background:var(--blue);color:#000}.btn-o{background:var(--orange);color:#000}
+.btn:active{opacity:.8}
+/* FAB */
+.fab{position:fixed;bottom:22px;right:18px;z-index:90;width:50px;height:50px;border-radius:50%;background:var(--blue);color:#000;font-size:22px;border:none;cursor:pointer;box-shadow:0 4px 20px rgba(88,166,255,.4);display:none;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800}
+.fab.show{display:flex}.fab:active{transform:scale(.94)}
+/* modal */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:flex-end;justify-content:center;padding:0}
+.ov.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px 16px 0 0;padding:20px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+@media(min-width:500px){.ov{align-items:center;padding:16px}.modal{border-radius:16px;max-height:85vh}}
+.modal h3{font-size:16px;font-weight:800;margin-bottom:14px}
+.mf{margin-bottom:11px}
+.mf label{display:block;font-size:10px;color:var(--txt2);font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}
+.mf input,.mf select,.mf textarea{width:100%;padding:11px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--txt);font-size:14px;font-family:'Syne',sans-serif;outline:none}
+.mf input:focus,.mf select:focus{border-color:var(--blue)}.mf select option{background:var(--bg3)}
+.mbtns{display:flex;gap:10px;margin-top:14px}
+.mbtns button{flex:1;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif}
+.mok{background:var(--green);color:#000}.mcancel{background:var(--bg3);color:var(--txt)}
+/* PIN */
+.pin-disp{text-align:center;font-size:26px;letter-spacing:8px;padding:12px;background:var(--bg3);border-radius:8px;margin-bottom:12px;min-height:52px;color:var(--txt);font-family:'Space Mono',monospace}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.pin-btn{padding:15px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;font-size:18px;font-weight:700;color:var(--txt);cursor:pointer;font-family:'Syne',sans-serif;text-align:center}
+.pin-btn:active{background:var(--border)}.pin-del{color:var(--red)}
+.pin-ok{background:var(--green);color:#000;grid-column:span 3;padding:14px}
+/* panier */
+.cart-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.cart-item:last-child{border-bottom:none}
+.cqty{display:flex;align-items:center;gap:6px}
+.cqty button{width:26px;height:26px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--txt);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cqty span{min-width:20px;text-align:center;font-weight:700;font-size:14px}
+/* bénéfice */
+#benefice-zone{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:14px;display:none}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">🏪</div>
+  <div class="header-info">
+    <div class="header-nom" id="h-nom">CaissePro</div>
+    <div class="header-status"><span class="dot off" id="sdot"></span><span id="stxt">Non connecté</span></div>
+  </div>
+  <button class="btn-hdr" onclick="refresh()" title="Actualiser">⟳</button>
+  <button class="btn-hdr" onclick="deconnecter()" title="Changer de serveur" style="display:none" id="btn-deconnect">⚙️</button>
+</div>
+
+<div id="config-panel">
+  <input type="url" id="srv-url" placeholder="https://xxxx.ngrok.io  ou  http://192.168.x.x:5050" autocomplete="off" spellcheck="false">
+  <button class="btn-connect" onclick="connecter()">🔌 Se connecter</button>
+  <div class="cfg-hint" id="cfg-hint-txt">💡 CaissePro → Statistiques → Copier lien</div>
+</div>
+
+<nav class="nav" id="main-nav" style="display:none">
+  <button class="nav-btn active" onclick="tab('dashboard',this)">📊 Dashboard</button>
+  <button class="nav-btn" onclick="tab('vente',this)">🛒 Vente</button>
+  <button class="nav-btn" onclick="tab('ventes',this)">🧾 Historique</button>
+  <button class="nav-btn" onclick="tab('impayees',this)">⚠️ Impayés</button>
+  <button class="nav-btn" onclick="tab('stock',this)">📦 Stock</button>
+  <button class="nav-btn" onclick="tab('clients',this)">👤 Clients</button>
+  <button class="nav-btn" onclick="tab('charges',this)">💸 Charges</button>
+</nav>
+
+<div class="content">
+
+<!-- DASHBOARD -->
+<div class="section active" id="sec-dashboard">
+  <div class="period-bar">
+    <button class="period-btn active" onclick="setPeriod('jour',this)">Aujourd'hui</button>
+    <button class="period-btn" onclick="setPeriod('semaine',this)">7 jours</button>
+    <button class="period-btn" onclick="setPeriod('mois',this)">Ce mois</button>
+    <button class="period-btn" onclick="setPeriod('total',this)">Tout</button>
+  </div>
+  <div class="kpi-grid" id="kpi-grid"><div class="loader" style="grid-column:1/-1"><div class="spin"></div> Chargement...</div></div>
+  <div id="benefice-zone"></div>
+  <div class="chart-wrap"><div class="chart-title">CA — 14 derniers jours</div><div class="chart-bars" id="chart-bars"><div class="loader"><div class="spin"></div></div></div></div>
+  <div style="font-size:11px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">🏆 Top 5 Produits</div>
+  <div class="rank-list" id="top-produits"></div>
+  <div id="alerte-banner"></div>
+  <div style="text-align:center;margin-top:14px">
+    <button class="btn btn-r" onclick="pinAction('benefice',afficherBenefice)">🔐 Voir Bénéfice Net</button>
+  </div>
+</div>
+
+<!-- VENTE RAPIDE -->
+<div class="section" id="sec-vente">
+  <div class="kpi-grid">
+    <div class="kpi-card green" style="grid-column:1/-1">
+      <div class="kpi-label">Total panier</div>
+      <div class="kpi-val" id="vente-total">0 DZD</div>
+      <div class="kpi-sub" id="vente-info">0 article(s)</div>
+    </div>
+  </div>
+  <input class="search" type="search" id="srch-produit" placeholder="🔍 Rechercher produit à ajouter..." oninput="rechercherProduit()">
+  <div id="produit-resultats" style="margin-bottom:10px"></div>
+  <div class="tc">
+    <div class="th">Panier <span class="tcount" id="cart-count">0</span></div>
+    <div id="cart-items"><div class="empty">Panier vide</div></div>
+  </div>
+  <div class="mf"><label>Client</label>
+    <select id="v-client" style="width:100%;padding:11px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--txt);font-size:14px;font-family:'Syne',sans-serif;outline:none">
+      <option value="">— Anonyme —</option>
+    </select>
+  </div>
+  <div class="mf"><label>Mode</label>
+    <select id="v-mode" style="width:100%;padding:11px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--txt);font-size:14px;font-family:'Syne',sans-serif;outline:none">
+      <option value="detail">Vente au Détail</option>
+      <option value="gros">Vente en Gros</option>
+    </select>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <button class="btn btn-g" style="flex:2;padding:14px;font-size:14px" onclick="_encaisser(true)">✅ Encaisser (Payé)</button>
+    <button class="btn btn-o" style="flex:1;padding:14px;font-size:13px" onclick="_encaisser(false)">📋 Impayé</button>
+  </div>
+  <button class="btn btn-r" style="width:100%;padding:10px;margin-top:8px" onclick="viderPanier()">🗑 Vider panier</button>
+</div>
+
+<!-- HISTORIQUE -->
+<div class="section" id="sec-ventes">
+  <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+    <button class="period-btn active" id="vf0" onclick="vFiltre('toutes',this)">Toutes</button>
+    <button class="period-btn" id="vf1" onclick="vFiltre('payees',this)">✅ Payées</button>
+    <button class="period-btn" id="vf2" onclick="vFiltre('impayes',this)">⚠️ Impayées</button>
+    <button class="period-btn" id="vf3" onclick="vFiltre('retours',this)">↩ Retours</button>
+  </div>
+  <input class="search" type="search" id="srch-ventes" placeholder="🔍 Client, article, N°..." oninput="renderVentes(this.value)">
+  <div class="tc"><div class="th">Historique <span class="tcount" id="ventes-count">—</span></div>
+    <div id="ventes-list"><div class="loader"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+<!-- IMPAYÉS -->
+<div class="section" id="sec-impayees">
+  <div id="impayees-kpi" style="margin-bottom:12px"></div>
+  <div class="tc"><div class="th">Factures impayées <span class="tcount" id="impayees-count">—</span></div>
+    <div id="impayees-list"><div class="loader"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+<!-- STOCK -->
+<div class="section" id="sec-stock">
+  <input class="search" type="search" id="srch-stock" placeholder="🔍 Rechercher produit..." oninput="renderStock(this.value)">
+  <div id="stock-alertes"></div>
+  <div class="tc"><div class="th">Inventaire <span class="tcount" id="stock-count">—</span></div>
+    <div id="stock-list"><div class="loader"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+<!-- CLIENTS -->
+<div class="section" id="sec-clients">
+  <div class="kpi-grid" id="clients-kpi"></div>
+  <input class="search" type="search" id="srch-clients" placeholder="🔍 Nom, téléphone..." oninput="renderClients(this.value)">
+  <div class="tc"><div class="th">Clients <span class="tcount" id="clients-count">—</span></div>
+    <div id="clients-list"><div class="loader"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+<!-- CHARGES -->
+<div class="section" id="sec-charges">
+  <div class="kpi-grid" id="charges-kpi"></div>
+  <div class="tc"><div class="th">Charges <span class="tcount" id="charges-count">—</span></div>
+    <div id="charges-list"><div class="loader"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<button class="fab" id="fab-btn">＋</button>
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- PIN -->
+<div class="ov" id="ov-pin">
+  <div class="modal">
+    <h3>🔐 Code confidentiel</h3>
+    <div class="pin-disp" id="pin-disp">——</div>
+    <div class="pin-grid" id="pin-grid"></div>
+    <div class="mbtns"><button class="mcancel" onclick="closeMod('ov-pin')">Annuler</button></div>
+  </div>
+</div>
+
+<!-- PAYER IMPAYÉ -->
+<div class="ov" id="ov-paiement">
+  <div class="modal">
+    <h3>💳 Paiement facture</h3>
+    <div id="pm-client" style="font-weight:700;margin-bottom:12px;color:var(--blue)"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <div style="background:var(--bg3);border-radius:8px;padding:10px"><div style="color:var(--txt2);font-size:10px;margin-bottom:2px">Total</div><div style="font-weight:700" id="pm-total">—</div></div>
+      <div style="background:var(--bg3);border-radius:8px;padding:10px"><div style="color:var(--txt2);font-size:10px;margin-bottom:2px">Déjà payé</div><div style="font-weight:700;color:var(--green)" id="pm-acompte">—</div></div>
+      <div style="background:rgba(248,81,73,.12);border-radius:8px;padding:10px;grid-column:1/-1"><div style="color:var(--txt2);font-size:10px;margin-bottom:2px">Reste à payer</div><div style="font-size:18px;font-weight:800;color:var(--red)" id="pm-restant">—</div></div>
+    </div>
+    <div class="mf"><label>Montant à encaisser (DZD)</label><input type="number" id="pm-montant" min="0.01" step="any"></div>
+    <div class="mbtns"><button class="mcancel" onclick="closeMod('ov-paiement')">Annuler</button><button class="mok" id="pm-btn" onclick="validerPaiement()">✅ Valider</button></div>
+  </div>
+</div>
+
+<!-- MODIF STOCK -->
+<div class="ov" id="ov-stock-modif">
+  <div class="modal">
+    <h3>✏️ Modifier produit</h3>
+    <div id="ms-nom" style="font-weight:700;color:var(--blue);margin-bottom:12px"></div>
+    <input type="hidden" id="ms-code">
+    <div class="mf"><label>Prix Détail (DZD)</label><input type="number" id="ms-det" min="0" step="any"></div>
+    <div class="mf"><label>Prix Gros (DZD)</label><input type="number" id="ms-gros" min="0" step="any"></div>
+    <div class="mf"><label>Prix Achat (DZD)</label><input type="number" id="ms-ach" min="0" step="any"></div>
+    <div class="mf"><label>Quantité</label><input type="number" id="ms-qte" min="0" step="1"></div>
+    <div class="mf"><label>Stock minimum</label><input type="number" id="ms-min" min="0" step="1"></div>
+    <div class="mbtns"><button class="mcancel" onclick="closeMod('ov-stock-modif')">Annuler</button><button class="mok" onclick="pinAction('stock_modif',validerModifStock)">🔐 Enregistrer</button></div>
+  </div>
+</div>
+
+<!-- AJOUT STOCK -->
+<div class="ov" id="ov-stock-ajout">
+  <div class="modal">
+    <h3>➕ Nouveau produit</h3>
+    <div class="mf"><label>Nom *</label><input type="text" id="np-nom" placeholder="Ex: Écran LED"></div>
+    <div class="mf"><label>Modèle</label><input type="text" id="np-modele"></div>
+    <div class="mf"><label>Code Barres</label><input type="text" id="np-code" placeholder="Ex: 6191234567890 (optionnel)"></div>
+    <div class="mf"><label>Prix Achat (DZD)</label><input type="number" id="np-ach" min="0" step="any" value="0"></div>
+    <div class="mf"><label>Prix Détail (DZD)</label><input type="number" id="np-det" min="0" step="any" value="0"></div>
+    <div class="mf"><label>Prix Gros (DZD)</label><input type="number" id="np-gros" min="0" step="any" value="0"></div>
+    <div class="mf"><label>Quantité initiale</label><input type="number" id="np-qte" min="0" step="1" value="0"></div>
+    <div class="mf"><label>Stock minimum</label><input type="number" id="np-min" min="0" step="1" value="5"></div>
+    <div class="mbtns"><button class="mcancel" onclick="closeMod('ov-stock-ajout')">Annuler</button><button class="mok" onclick="validerAjoutProduit()">➕ Ajouter</button></div>
+  </div>
+</div>
+
+<!-- AJOUT CLIENT -->
+<div class="ov" id="ov-cli-ajout">
+  <div class="modal">
+    <h3>👤 Nouveau client</h3>
+    <div class="mf"><label>Nom complet *</label><input type="text" id="nc-nom" placeholder="Ex: Ahmed Benali"></div>
+    <div class="mf"><label>Téléphone</label><input type="tel" id="nc-tel" placeholder="0555 123 456"></div>
+    <div class="mf"><label>Email</label><input type="email" id="nc-email"></div>
+    <div class="mf"><label>Adresse</label><input type="text" id="nc-adr"></div>
+    <div class="mbtns"><button class="mcancel" onclick="closeMod('ov-cli-ajout')">Annuler</button><button class="mok" onclick="validerAjoutClient()">➕ Ajouter</button></div>
+  </div>
+</div>
+
+<!-- MODIF CLIENT -->
+<div class="ov" id="ov-cli-modif">
+  <div class="modal">
+    <h3>✏️ Modifier client</h3>
+    <input type="hidden" id="mc-id">
+    <div class="mf"><label>Nom</label><input type="text" id="mc-nom"></div>
+    <div class="mf"><label>Téléphone</label><input type="tel" id="mc-tel"></div>
+    <div class="mf"><label>Email</label><input type="email" id="mc-email"></div>
+    <div class="mf"><label>Adresse</label><input type="text" id="mc-adr"></div>
+    <div class="mbtns"><button class="mcancel" onclick="closeMod('ov-cli-modif')">Annuler</button><button class="mok" onclick="pinAction('cli_modif',validerModifClient)">🔐 Enregistrer</button></div>
+  </div>
+</div>
+
+<!-- AJOUT CHARGE -->
+<div class="ov" id="ov-charge-ajout">
+  <div class="modal">
+    <h3>💸 Nouvelle charge</h3>
+    <div class="mf"><label>Catégorie</label>
+      <select id="ch-cat"><option>Loyer</option><option>Salaires</option><option>Électricité/Eau</option><option>Transport</option><option>Fournitures</option><option>Maintenance</option><option>Téléphone/Internet</option><option>Taxes/Impôts</option><option selected>Autre</option><option>Bons d'achat</option></select>
+    </div>
+    <div class="mf"><label>Description *</label><input type="text" id="ch-desc" placeholder="Ex: Loyer janvier"></div>
+    <div class="mf"><label>Montant (DZD) *</label><input type="number" id="ch-montant" min="0.01" step="any"></div>
+    <div class="mf"><label>Récurrence</label>
+      <select id="ch-rec"><option>Ponctuelle</option><option>Mensuelle</option><option>Trimestrielle</option><option>Annuelle</option></select>
+    </div>
+    <div class="mbtns"><button class="mcancel" onclick="closeMod('ov-charge-ajout')">Annuler</button><button class="mok" onclick="pinAction('ch_ajout',validerAjoutCharge)">🔐 Ajouter</button></div>
+  </div>
+</div>
+
+<script>
+// ═══ STATE ═══
+let BASE_URL = localStorage.getItem('caisse_url') || '';
+let D = { resume:null, ventes:[], stock:[], clients:[], charges:[], graphique:[], impayees:[] };
+let currentPeriod = 'jour', vFiltreActuel = 'toutes', connected = false, timer = null;
+let PANIER = {}, _pinCb = null, _pinVal = '', _modalIdx = null, _modalRestant = 0;
+
+// ═══ INIT ═══
+window.onload = () => {
+  const s = localStorage.getItem('caisse_url');
+  if (s) {
+    document.getElementById('srv-url').value = s;
+    connecter();
+  } else {
+    // Afficher un message d'aide
+    document.getElementById('cfg-hint-txt').innerHTML =
+      '💡 Ouvrez CaissePro sur votre PC → Statistiques → Copier lien<br>' +
+      '<span style="color:var(--blue)">Ce lien sera mémorisé sur cet appareil</span>';
+  }
+};
+
+// ═══ CONNEXION ═══
+async function connecter() {
+  let url = document.getElementById('srv-url').value.trim().replace(/\/$/,'');
+  if (!url) return;
+  if (!url.startsWith('http')) url = 'http://'+url;
+  BASE_URL = url;
+  document.getElementById('stxt').textContent = 'Connexion...';
+  document.getElementById('sdot').className = 'dot off';
+  try {
+    const r = await fetch(BASE_URL+'/api/ping',{signal:AbortSignal.timeout(6000)});
+    const d = await r.json();
+    if (d.status==='ok') { localStorage.setItem('caisse_url',BASE_URL); setConn(true); await loadAll(); startTimer(); }
+  } catch(e) { setConn(false); document.getElementById('stxt').textContent='Connexion échouée'; }
+}
+function setConn(ok) {
+  connected=ok;
+  document.getElementById('sdot').className='dot'+(ok?'':' off');
+  document.getElementById('stxt').textContent=ok?'Connecté • Live':'Déconnecté';
+  document.getElementById('config-panel').style.display=ok?'none':'block';
+  document.getElementById('main-nav').style.display=ok?'flex':'none';
+  const btnDeco = document.getElementById('btn-deconnect');
+  if (btnDeco) btnDeco.style.display = ok ? 'inline-flex' : 'none';
+}
+function deconnecter() {
+  connected = false;
+  BASE_URL = '';
+  clearInterval(timer);
+  localStorage.removeItem('caisse_url');
+  document.getElementById('srv-url').value = '';
+  setConn(false);
+  document.getElementById('cfg-hint-txt').innerHTML =
+    '💡 CaissePro → Statistiques → Copier lien<br>' +
+    '<span style="color:var(--blue)">Entrez le nouveau lien ngrok ci-dessus</span>';
+}
+function startTimer() { clearInterval(timer); timer=setInterval(()=>{ if(connected) loadAll(); },30000); }
+async function refresh() { if(!BASE_URL){document.getElementById('config-panel').style.display='block';return;} await loadAll(); }
+
+// ═══ API ═══
+async function api(path, opts={}) {
+  const r = await fetch(BASE_URL+path,{signal:AbortSignal.timeout(8000),...opts});
+  return r.json();
+}
+
+// ═══ CHARGEMENT ═══
+async function loadAll() {
+  try {
+    const [resume,ventes,stock,clients,charges,graphique,impayees] = await Promise.all([
+      api('/api/resume'), api('/api/ventes?limite=200'), api('/api/stock'),
+      api('/api/clients'), api('/api/charges'), api('/api/graphique'), api('/api/impayees'),
+    ]);
+    D = {resume,ventes,stock,clients,charges,graphique,impayees};
+    if (resume.info?.nom) { document.getElementById('h-nom').textContent=resume.info.nom; document.title=resume.info.nom; }
+    renderAll(); majSelectClients(); setConn(true);
+  } catch(e) { setConn(false); }
+}
+
+// ═══ DASHBOARD ═══
+function setPeriod(p,btn) { currentPeriod=p; document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderDashboard(); }
+
+function renderAll() { renderDashboard(); renderVentes(); renderImpayees(); renderStock(); renderClients(); renderCharges(); }
+
+function renderDashboard() {
+  if (!D.resume) return;
+  const d = D.resume[currentPeriod]||{};
+  const fmt = n => n>=1000?(n/1000).toFixed(1)+'K':n.toFixed(0);
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi-card green"><div class="kpi-label">CA</div><div class="kpi-val">${fmt(d.ca||0)} <small style="font-size:11px;color:var(--txt2)">DZD</small></div><div class="kpi-sub">${d.nb||0} ventes${d.nb_retours?' · '+d.nb_retours+' retours':''}</div></div>
+    <div class="kpi-card blue"><div class="kpi-label">Panier moyen</div><div class="kpi-val small">${fmt(d.panier_moy||0)} DZD</div><div class="kpi-sub">/ transaction</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Impayés</div><div class="kpi-val small">${fmt(d.impaye||0)} DZD</div><div class="kpi-sub">${D.impayees.length} facture(s)</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Stock / Alertes</div><div class="kpi-val small">${D.resume.nb_produits||0}</div><div class="kpi-sub">${(D.resume.stock_bas||[]).length} alerte(s)</div></div>`;
+
+  const bars=document.getElementById('chart-bars'), data=D.graphique||[];
+  if (!data.length) { bars.innerHTML='<div class="empty" style="width:100%">Pas de données</div>'; }
+  else {
+    const mx=Math.max(...data.map(d=>d.ca),1);
+    bars.innerHTML=data.map(d=>{const p=Math.max(4,Math.round((d.ca/mx)*100));const l=d.ca>=1000?(d.ca/1000).toFixed(1)+'K':d.ca.toFixed(0);
+      return `<div class="bar-wrap"><div class="bar" style="height:${p}%"><div class="bar-tip">${l} DZD</div></div><div class="bar-label">${d.jour}</div></div>`;}).join('');
+  }
+
+  const top=D.resume.top_produits||[];
+  document.getElementById('top-produits').innerHTML=top.length?top.map((p,i)=>`
+    <div class="rank-item"><div class="rank-num ${['r1','r2','r3','rn','rn'][i]||'rn'}">${i+1}</div>
+    <div style="flex:1"><div style="font-size:13px;font-weight:700">${p.nom}</div><div style="font-size:11px;color:var(--txt2);font-family:'Space Mono',monospace">×${p.qty}</div></div>
+    <div style="font-size:13px;font-weight:800;color:var(--green)">${p.ca.toLocaleString()} DZD</div></div>`).join(''):'<div class="empty">Aucune donnée</div>';
+
+  const a=D.resume.stock_bas||[];
+  document.getElementById('alerte-banner').innerHTML=a.length?`<div class="alerte"><div style="font-size:18px">⚠️</div><div><div style="font-size:13px;font-weight:700;color:var(--red)">${a.length} produit(s) en stock bas</div><div style="font-size:11px;color:var(--txt2);margin-top:2px">${a.map(x=>x.nom+' ('+x.qty+')').join(' · ')}</div></div></div>`:'';
+}
+
+async function afficherBenefice(pin) {
+  try {
+    const r=await api('/api/benefice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin})});
+    if (!r.ok){toast('❌ '+(r.erreur||'PIN incorrect'),'red');return;}
+    const z=document.getElementById('benefice-zone');
+    const col=r.benefice>=0?'var(--green)':'var(--red)';
+    z.innerHTML=`<div style="font-size:10px;color:var(--txt2);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">📊 Bénéfice Net</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px">
+        <div style="background:var(--bg3);border-radius:8px;padding:10px"><div style="color:var(--txt2);font-size:10px;margin-bottom:2px">CA</div><div style="font-weight:800;color:var(--green)">${r.ca.toLocaleString()} DZD</div></div>
+        <div style="background:var(--bg3);border-radius:8px;padding:10px"><div style="color:var(--txt2);font-size:10px;margin-bottom:2px">Coût achat</div><div style="font-weight:800;color:var(--red)">−${r.cout.toLocaleString()} DZD</div></div>
+        <div style="background:var(--bg3);border-radius:8px;padding:10px"><div style="color:var(--txt2);font-size:10px;margin-bottom:2px">Charges</div><div style="font-weight:800;color:var(--orange)">−${r.charges.toLocaleString()} DZD</div></div>
+        <div style="background:var(--bg3);border-radius:8px;padding:10px"><div style="color:var(--txt2);font-size:10px;margin-bottom:2px">Marge</div><div style="font-weight:800;color:var(--purple)">${r.marge}%</div></div>
+      </div>
+      <div style="background:var(--bg3);border-radius:10px;padding:14px;margin-top:10px;text-align:center">
+        <div style="color:var(--txt2);font-size:10px;margin-bottom:4px">BÉNÉFICE NET</div>
+        <div style="font-size:24px;font-weight:800;color:${col}">${r.benefice>=0?'+':''}${r.benefice.toLocaleString()} DZD</div>
+      </div>`;
+    z.style.display='block';
+  } catch(e){toast('❌ Connexion perdue','red');}
+}
+
+// ═══ VENTE RAPIDE ═══
+function majSelectClients() {
+  const sel=document.getElementById('v-client'), cur=sel.value;
+  sel.innerHTML='<option value="">— Anonyme —</option>';
+  (D.clients||[]).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.nom+(c.telephone?' · '+c.telephone:'');sel.appendChild(o);});
+  sel.value=cur;
+}
+
+function rechercherProduit() {
+  const q=document.getElementById('srch-produit').value.trim().toLowerCase();
+  const el=document.getElementById('produit-resultats');
+  if (!q){el.innerHTML='';return;}
+  const mode=document.getElementById('v-mode').value;
+  const res=(D.stock||[]).filter(p=>p.nom.toLowerCase().includes(q)||(p.modele||'').toLowerCase().includes(q)).slice(0,6);
+  if (!res.length){el.innerHTML='<div class="empty" style="padding:8px">Aucun résultat</div>';return;}
+  el.innerHTML='<div class="tc">'+res.map(p=>{
+    const prix=mode==='gros'?p.prix_gros:p.prix_detail;
+    return `<div class="row" style="cursor:pointer" onclick="ajouterPanier('${p.code}')">
+      <div class="ri" style="background:rgba(88,166,255,.1)">📦</div>
+      <div class="rb"><div class="rt">${p.nom} <span style="color:var(--txt2);font-weight:400">${p.modele||''}</span></div>
+      <div class="rs">${prix.toLocaleString()} DZD · Stock: ${p.quantite}</div></div>
+      <span class="badge ${p.quantite>0?'bg':'br'}">${p.quantite>0?'Dispo':'Rupture'}</span>
+    </div>`;}).join('')+'</div>';
+}
+
+function ajouterPanier(code) {
+  const mode=document.getElementById('v-mode').value;
+  const p=D.stock.find(s=>s.code===code); if(!p) return;
+  const prix=mode==='gros'?p.prix_gros:p.prix_detail;
+  if (PANIER[code]) PANIER[code].quantite++;
+  else PANIER[code]={...p,quantite:1,prix_utilise:prix};
+  document.getElementById('srch-produit').value='';
+  document.getElementById('produit-resultats').innerHTML='';
+  renderPanier();
+}
+
+function modQte(code,d){if(!PANIER[code])return;PANIER[code].quantite+=d;if(PANIER[code].quantite<=0)delete PANIER[code];renderPanier();}
+function viderPanier(){PANIER={};renderPanier();}
+
+function renderPanier(){
+  const items=Object.entries(PANIER);
+  const total=items.reduce((s,[,p])=>s+p.prix_utilise*p.quantite,0);
+  const unites=items.reduce((s,[,p])=>s+p.quantite,0);
+  document.getElementById('vente-total').textContent=total.toLocaleString()+' DZD';
+  document.getElementById('vente-info').textContent=items.length+' article(s) · '+unites+' unité(s)';
+  document.getElementById('cart-count').textContent=items.length;
+  const el=document.getElementById('cart-items');
+  if(!items.length){el.innerHTML='<div class="empty">Panier vide</div>';return;}
+  el.innerHTML='<div style="padding:4px 13px">'+items.map(([code,p])=>`
+    <div class="cart-item">
+      <div class="rb"><div class="rt" style="font-size:13px">${p.nom} ${p.modele||''}</div>
+        <div class="rs">${p.prix_utilise.toLocaleString()} × ${p.quantite} = ${(p.prix_utilise*p.quantite).toLocaleString()} DZD</div></div>
+      <div class="cqty"><button onclick="modQte('${code}',-1)">−</button><span>${p.quantite}</span><button onclick="modQte('${code}',1)">＋</button></div>
+    </div>`).join('')+'</div>';
+}
+
+let _encaisserPaye=true;
+async function _encaisser(estPaye){
+  _encaisserPaye=estPaye;
+  const items=Object.entries(PANIER);
+  if(!items.length){toast('⚠️ Panier vide','orange');return;}
+  const mode=document.getElementById('v-mode').value;
+  const sel=document.getElementById('v-client');
+  const clientId=sel.value||null;
+  const clientNom=clientId?sel.options[sel.selectedIndex].text.split(' · ')[0]:'Anonyme';
+  const produits=items.map(([code,p])=>({code,quantite:p.quantite}));
+  try{
+    const r=await api('/api/encaisser',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client:clientNom,client_id:clientId,mode,paye:estPaye,produits})});
+    if(r.ok){toast(`✅ Vente N°${r.num_facture} — ${r.total.toLocaleString()} DZD`,'green');PANIER={};renderPanier();await loadAll();}
+    else toast('❌ '+(r.erreur||'Erreur'),'red');
+  }catch(e){toast('❌ Connexion perdue','red');}
+}
+
+// ═══ HISTORIQUE ═══
+function vFiltre(f,btn){vFiltreActuel=f;document.querySelectorAll('#vf0,#vf1,#vf2,#vf3').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderVentes(document.getElementById('srch-ventes').value);}
+
+function renderVentes(q=''){
+  const list=document.getElementById('ventes-list'),count=document.getElementById('ventes-count');
+  let v=D.ventes||[];
+  if(vFiltreActuel==='payees') v=v.filter(x=>x.paye&&x.type!=='retour');
+  if(vFiltreActuel==='impayes') v=v.filter(x=>!x.paye&&x.type!=='retour');
+  if(vFiltreActuel==='retours') v=v.filter(x=>x.type==='retour'||x.total<0);
+  if(q){const lq=q.toLowerCase();v=v.filter(x=>(x.client||'').toLowerCase().includes(lq)||(x.articles||'').toLowerCase().includes(lq)||String(x.num_facture||'').includes(lq));}
+  count.textContent=v.length;
+  if(!v.length){list.innerHTML='<div class="empty">Aucune vente</div>';return;}
+  list.innerHTML=v.map(x=>{
+    const ret=x.type==='retour'||x.total<0;
+    const bPaye=x.paye?'<span class="badge bg">Payée</span>':'<span class="badge br">Impayée</span>';
+    const bBon=x.remise_bon>0?`<span class="badge bo">🎟 -${x.remise_bon.toLocaleString()}</span>`:'';
+    return `<div class="row"><div class="ri" style="background:${ret?'rgba(248,81,73,.15)':'rgba(88,166,255,.1)'}">${ret?'↩':'🧾'}</div>
+      <div class="rb"><div class="rt">${x.client||'Anonyme'}</div>
+      <div class="rs">${x.date} · N°${x.num_facture||'—'}</div>
+      <div class="rs" style="color:var(--txt)">${(x.articles||'').substring(0,50)}</div></div>
+      <div class="rr"><div class="ra ${ret?'neg':''}">${x.total>=0?'+':''}${x.total.toLocaleString()} DZD</div>${bPaye}${bBon}</div></div>`;
+  }).join('');
+}
+
+// ═══ IMPAYÉS ═══
+function renderImpayees(){
+  const list=document.getElementById('impayees-list'),count=document.getElementById('impayees-count'),kpi=document.getElementById('impayees-kpi');
+  const imp=D.impayees||[];
+  count.textContent=imp.length;
+  const tot=imp.reduce((s,v)=>s+v.restant,0);
+  kpi.innerHTML=imp.length?`<div class="kpi-card red"><div class="kpi-label">À recouvrer</div><div class="kpi-val small">${tot.toLocaleString()} DZD</div><div class="kpi-sub">${imp.length} facture(s)</div></div>`:'';
+  if(!imp.length){list.innerHTML='<div class="empty">✅ Aucune facture impayée</div>';return;}
+  list.innerHTML=imp.map(v=>{
+    const pct=v.total>0?Math.min(100,Math.round((v.acompte/v.total)*100)):0;
+    const barre=v.acompte>0?`<div style="margin-top:5px"><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--txt2);margin-bottom:2px"><span>Payé: ${v.acompte.toLocaleString()} DZD</span><span>${pct}%</span></div><div class="ibg"><div class="ibf" style="width:${pct}%"></div></div></div>`:'';
+    return `<div class="row" style="align-items:flex-start">
+      <div class="ri" style="background:rgba(248,81,73,.15)">⚠️</div>
+      <div class="rb"><div class="rt">${v.client||'Anonyme'}</div>
+        <div class="rs">${v.date} · N°${v.num_facture||'—'}</div>
+        <div class="rs">${(v.articles||'').substring(0,45)}</div>${barre}
+        <div class="rs" style="color:var(--red);font-weight:700;margin-top:4px">Reste: ${v.restant.toLocaleString()} DZD</div></div>
+      <div class="rr" style="flex-shrink:0;margin-left:8px">
+        <div class="ra" style="margin-bottom:5px">${v.total.toLocaleString()} DZD</div>
+        <button class="btn btn-g" style="font-size:11px;padding:5px 9px" onclick="ouvrirPaiement(${v.index},${v.restant},'${(v.client||'').replace(/'/g,"\\'")}',${v.total},${v.acompte})">💳 Payer</button>
+      </div></div>`;
+  }).join('');
+}
+
+function ouvrirPaiement(idx,restant,client,total,acompte){
+  _modalIdx=idx;_modalRestant=restant;
+  document.getElementById('pm-client').textContent=client;
+  document.getElementById('pm-total').textContent=total.toLocaleString()+' DZD';
+  document.getElementById('pm-acompte').textContent=acompte>0?acompte.toLocaleString()+' DZD':'—';
+  document.getElementById('pm-restant').textContent=restant.toLocaleString()+' DZD';
+  const inp=document.getElementById('pm-montant');inp.max=restant;inp.value=restant;
+  openMod('ov-paiement');setTimeout(()=>{inp.focus();inp.select();},200);
+}
+
+async function validerPaiement(){
+  const m=parseFloat(document.getElementById('pm-montant').value);
+  if(!m||m<=0||m>_modalRestant+0.01){toast('⚠️ Montant invalide','orange');return;}
+  const btn=document.getElementById('pm-btn');btn.disabled=true;btn.textContent='⏳...';
+  try{
+    const r=await api('/api/payer_impaye',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:_modalIdx,montant:m})});
+    if(r.ok){closeMod('ov-paiement');await loadAll();toast(r.paiement_complet?'✅ Facture entièrement payée !':'✅ Partiel — Reste: '+r.restant.toLocaleString()+' DZD','green');}
+    else toast('❌ '+(r.erreur||'Erreur'),'red');
+  }catch(e){toast('❌ Connexion perdue','red');}
+  finally{btn.disabled=false;btn.textContent='✅ Valider';}
+}
+
+// ═══ STOCK ═══
+function renderStock(q=''){
+  const list=document.getElementById('stock-list'),count=document.getElementById('stock-count'),alertes=document.getElementById('stock-alertes');
+  let stock=D.stock||[];
+  const al=stock.filter(p=>p.alerte);
+  alertes.innerHTML=al.length?`<div class="alerte"><div style="font-size:18px">⚠️</div><div><div style="font-size:13px;font-weight:700;color:var(--red)">${al.length} produit(s) stock bas</div><div style="font-size:11px;color:var(--txt2);margin-top:2px">${al.slice(0,4).map(a=>a.nom).join(', ')}</div></div></div>`:'';
+  if(q){const lq=q.toLowerCase();stock=stock.filter(p=>p.nom.toLowerCase().includes(lq)||(p.modele||'').toLowerCase().includes(lq));}
+  count.textContent=stock.length;
+  if(!stock.length){list.innerHTML='<div class="empty">Aucun produit</div>';return;}
+  list.innerHTML=stock.map(p=>{
+    const pct=p.stock_min>0?Math.min(100,Math.round(p.quantite/(p.stock_min*3)*100)):100;
+    const col=p.alerte?'var(--red)':p.quantite<p.stock_min*2?'var(--orange)':'var(--green)';
+    return `<div class="row" style="flex-direction:column;align-items:stretch;cursor:pointer" onclick="ouvrirModifStock('${p.code}')">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="ri" style="background:rgba(88,166,255,.1)">📦</div>
+        <div class="rb"><div class="rt">${p.nom} <span style="color:var(--txt2);font-weight:400">${p.modele||''}</span></div>
+          <div class="rs">Détail: ${p.prix_detail.toLocaleString()} · Gros: ${p.prix_gros.toLocaleString()} DZD</div></div>
+        <div class="rr"><div class="ra" style="color:${p.alerte?'var(--red)':'var(--txt)'}">${p.quantite}</div>
+          <span class="badge ${p.alerte?'br':'bg'}">${p.alerte?'⚠️':'OK'}</span></div>
+      </div>
+      <div class="pbar"><div class="pfill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function ouvrirModifStock(code){
+  const p=D.stock.find(s=>s.code===code);if(!p) return;
+  document.getElementById('ms-code').value=code;
+  document.getElementById('ms-nom').textContent=p.nom+' '+(p.modele||'');
+  document.getElementById('ms-det').value=p.prix_detail;
+  document.getElementById('ms-gros').value=p.prix_gros;
+  document.getElementById('ms-ach').value=p.prix_achat;
+  document.getElementById('ms-qte').value=p.quantite;
+  document.getElementById('ms-min').value=p.stock_min;
+  openMod('ov-stock-modif');
+}
+
+async function validerModifStock(pin){
+  const code=document.getElementById('ms-code').value;
+  try{
+    const r=await api('/api/stock/modifier',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin,code,prix_detail:parseFloat(document.getElementById('ms-det').value),prix_gros:parseFloat(document.getElementById('ms-gros').value),prix_achat:parseFloat(document.getElementById('ms-ach').value),quantite:parseInt(document.getElementById('ms-qte').value),stock_min:parseInt(document.getElementById('ms-min').value)})});
+    if(r.ok){closeMod('ov-stock-modif');await loadAll();toast('✅ Produit mis à jour','green');}
+    else toast('❌ '+(r.erreur||'Erreur'),'red');
+  }catch(e){toast('❌ Connexion perdue','red');}
+}
+
+async function validerAjoutProduit(){
+  const nom=document.getElementById('np-nom').value.trim();
+  if(!nom){toast('⚠️ Nom requis','orange');return;}
+  try{
+    const r=await api('/api/stock/ajouter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nom,modele:document.getElementById('np-modele').value.trim(),code_barres:document.getElementById('np-code').value.trim(),prix_achat:parseFloat(document.getElementById('np-ach').value)||0,prix_detail:parseFloat(document.getElementById('np-det').value)||0,prix_gros:parseFloat(document.getElementById('np-gros').value)||0,quantite:parseInt(document.getElementById('np-qte').value)||0,stock_min:parseInt(document.getElementById('np-min').value)||5})});
+    if(r.ok){closeMod('ov-stock-ajout');['np-nom','np-modele','np-code','np-ach','np-det','np-gros','np-qte'].forEach(id=>{document.getElementById(id).value='';});await loadAll();toast('✅ Produit ajouté : '+r.nom,'green');}
+    else toast('❌ '+(r.erreur||'Erreur'),'red');
+  }catch(e){toast('❌ Connexion perdue','red');}
+}
+
+// ═══ CLIENTS ═══
+function renderClients(q=''){
+  const list=document.getElementById('clients-list'),count=document.getElementById('clients-count'),kpi=document.getElementById('clients-kpi');
+  let clients=D.clients||[];
+  const totCA=clients.reduce((s,c)=>s+c.total_achats,0);
+  kpi.innerHTML=`<div class="kpi-card blue"><div class="kpi-label">Total clients</div><div class="kpi-val small">${clients.length}</div><div class="kpi-sub">${clients.filter(c=>c.credit>0).length} avec crédit</div></div>
+    <div class="kpi-card green"><div class="kpi-label">CA clients</div><div class="kpi-val small">${totCA>=1000?(totCA/1000).toFixed(1)+'K':totCA.toFixed(0)} DZD</div><div class="kpi-sub">cumulé</div></div>`;
+  if(q){const lq=q.toLowerCase();clients=clients.filter(c=>c.nom.toLowerCase().includes(lq)||(c.telephone||'').includes(lq));}
+  count.textContent=clients.length;
+  if(!clients.length){list.innerHTML='<div class="empty">Aucun client</div>';return;}
+  const cols=['var(--blue)','var(--green)','var(--purple)','var(--orange)','var(--yellow)'];
+  list.innerHTML=clients.map((c,i)=>{
+    const ini=c.nom.split(' ').map(w=>w[0]||'').join('').toUpperCase().substring(0,2);
+    const col=cols[i%cols.length];
+    let vis='';try{if(c.derniere_visite)vis=new Date(c.derniere_visite).toLocaleDateString('fr-FR');}catch(e){}
+    const bBons=c.nb_bons>0?`<span class="badge bo">🎟 ${c.nb_bons} bon(s)</span>`:'';
+    return `<div class="row">
+      <div class="ri" style="background:${col}22;color:${col};font-size:13px;font-weight:800">${ini}</div>
+      <div class="rb"><div class="rt">${c.nom}</div>
+        <div class="rs">📞 ${c.telephone||'—'} · 🛒 ${c.nb_achats} achat(s)</div>
+        ${vis?`<div class="rs">📅 ${vis}</div>`:''}${bBons}</div>
+      <div class="rr"><div class="ra">${c.total_achats.toLocaleString()} DZD</div>
+        <button class="btn btn-b" style="font-size:10px;padding:4px 8px;margin-top:4px" onclick="ouvrirModifClient('${c.id}');event.stopPropagation()">✏️</button></div>
+    </div>`;
+  }).join('');
+}
+
+function ouvrirModifClient(id){
+  const c=D.clients.find(x=>x.id===id);if(!c)return;
+  document.getElementById('mc-id').value=id;
+  document.getElementById('mc-nom').value=c.nom;
+  document.getElementById('mc-tel').value=c.telephone||'';
+  document.getElementById('mc-email').value=c.email||'';
+  document.getElementById('mc-adr').value=c.adresse||'';
+  openMod('ov-cli-modif');
+}
+
+async function validerAjoutClient(){
+  const nom=document.getElementById('nc-nom').value.trim();
+  if(!nom){toast('⚠️ Nom requis','orange');return;}
+  try{
+    const r=await api('/api/clients/ajouter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nom,telephone:document.getElementById('nc-tel').value,email:document.getElementById('nc-email').value,adresse:document.getElementById('nc-adr').value})});
+    if(r.ok){closeMod('ov-cli-ajout');['nc-nom','nc-tel','nc-email','nc-adr'].forEach(id=>{document.getElementById(id).value='';});await loadAll();toast('✅ Client ajouté : '+r.nom,'green');}
+    else toast('❌ '+(r.erreur||'Erreur'),'red');
+  }catch(e){toast('❌ Connexion perdue','red');}
+}
+
+async function validerModifClient(pin){
+  const id=document.getElementById('mc-id').value;
+  try{
+    const r=await api('/api/clients/modifier',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin,id,nom:document.getElementById('mc-nom').value,telephone:document.getElementById('mc-tel').value,email:document.getElementById('mc-email').value,adresse:document.getElementById('mc-adr').value})});
+    if(r.ok){closeMod('ov-cli-modif');await loadAll();toast('✅ Client mis à jour','green');}
+    else toast('❌ '+(r.erreur||'Erreur'),'red');
+  }catch(e){toast('❌ Connexion perdue','red');}
+}
+
+// ═══ CHARGES ═══
+function renderCharges(){
+  const list=document.getElementById('charges-list'),count=document.getElementById('charges-count'),kpi=document.getElementById('charges-kpi');
+  const ch=D.charges||[];count.textContent=ch.length;
+  const tot=ch.reduce((s,c)=>s+c.montant,0);
+  const mAct=new Date().getMonth();
+  const totM=ch.filter(c=>{const d=c.date.split('/');return d.length===3&&parseInt(d[1])-1===mAct;}).reduce((s,c)=>s+c.montant,0);
+  kpi.innerHTML=`<div class="kpi-card red"><div class="kpi-label">Total charges</div><div class="kpi-val small">${tot.toLocaleString()} DZD</div><div class="kpi-sub">toutes périodes</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Ce mois</div><div class="kpi-val small">${totM.toLocaleString()} DZD</div><div class="kpi-sub">${ch.length} entrée(s)</div></div>`;
+  const icons={'Loyer':'🏠','Salaires':'👷','Électricité/Eau':'⚡','Transport':'🚗','Fournitures':'📦','Maintenance':'🔧','Téléphone/Internet':'📱','Taxes/Impôts':'🏛',"Bons d'achat":'🎟','Autre':'💸'};
+  if(!ch.length){list.innerHTML='<div class="empty">Aucune charge</div>';return;}
+  list.innerHTML=ch.map((c,i)=>`
+    <div class="row">
+      <div class="ri" style="background:rgba(248,81,73,.1)">${icons[c.categorie]||'💸'}</div>
+      <div class="rb"><div class="rt">${c.description||c.categorie}</div>
+        <div class="rs">${c.date} · ${c.categorie}${c.auto?' · Auto':''}</div>
+        <div class="rs">${c.recurrence}</div></div>
+      <div class="rr"><div class="ra neg">-${c.montant.toLocaleString()} DZD</div>
+        ${!c.auto?`<button class="btn btn-r" style="font-size:10px;padding:4px 8px;margin-top:4px" onclick="supprimerCharge(${c.index});event.stopPropagation()">🗑</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+async function validerAjoutCharge(pin){
+  const desc=document.getElementById('ch-desc').value.trim();
+  const m=parseFloat(document.getElementById('ch-montant').value);
+  if(!desc){toast('⚠️ Description requise','orange');return;}
+  if(!m||m<=0){toast('⚠️ Montant invalide','orange');return;}
+  try{
+    const r=await api('/api/charges/ajouter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin,categorie:document.getElementById('ch-cat').value,description:desc,montant:m,recurrence:document.getElementById('ch-rec').value})});
+    if(r.ok){closeMod('ov-charge-ajout');['ch-desc','ch-montant'].forEach(id=>{document.getElementById(id).value='';});await loadAll();toast('✅ Charge ajoutée','green');}
+    else toast('❌ '+(r.erreur||'Erreur'),'red');
+  }catch(e){toast('❌ Connexion perdue','red');}
+}
+
+function supprimerCharge(idx){
+  pinAction('ch_suppr',async(pin)=>{
+    try{
+      const r=await api('/api/charges/supprimer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin,index:idx})});
+      if(r.ok){await loadAll();toast('✅ Charge supprimée','green');}
+      else toast('❌ '+(r.erreur||'Erreur'),'red');
+    }catch(e){toast('❌ Connexion perdue','red');}
+  });
+}
+
+// ═══ PIN ═══
+function pinAction(ctx, cb){
+  _pinCb=cb; _pinVal='';
+  renderPinDisp();
+  document.getElementById('pin-grid').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✅'].map(b=>{
+    if(b==='⌫') return `<button class="pin-btn pin-del" onclick="pinKey('del')">${b}</button>`;
+    if(b==='✅') return `<button class="pin-btn pin-ok" onclick="pinKey('ok')">Valider ✅</button>`;
+    return `<button class="pin-btn" onclick="pinKey('${b}')">${b}</button>`;
+  }).join('');
+  openMod('ov-pin');
+}
+
+function pinKey(v){
+  if(v==='del') _pinVal=_pinVal.slice(0,-1);
+  else if(v==='ok'){if(!_pinVal)return;closeMod('ov-pin');const cb=_pinCb;_pinCb=null;cb(_pinVal);_pinVal='';}
+  else {if(_pinVal.length>=8)return;_pinVal+=v;}
+  renderPinDisp();
+}
+
+function renderPinDisp(){document.getElementById('pin-disp').textContent=_pinVal.length>0?'•'.repeat(_pinVal.length):'——';}
+
+// ═══ MODAL ═══
+function openMod(id){document.getElementById(id).classList.add('open');}
+function closeMod(id){document.getElementById(id).classList.remove('open');}
+document.addEventListener('click',e=>{if(e.target.classList.contains('ov'))e.target.classList.remove('open');});
+
+// ═══ TAB ═══
+let currentTab = 'dashboard';
+const fabActions = {
+  stock: ()=>openMod('ov-stock-ajout'),
+  clients: ()=>openMod('ov-cli-ajout'),
+  charges: ()=>openMod('ov-charge-ajout'),
+};
+
+function tab(name, btn){
+  currentTab=name;
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo(0,0);
+  const fab=document.getElementById('fab-btn');
+  if(fabActions[name]){fab.classList.add('show');fab.onclick=fabActions[name];}
+  else fab.classList.remove('show');
+}
+
+// ═══ TOAST ═══
+function toast(msg,type='green'){
+  const cols={green:'var(--green)',red:'var(--red)',orange:'var(--orange)',blue:'var(--blue)'};
+  const el=document.createElement('div');
+  el.textContent=msg;
+  Object.assign(el.style,{position:'fixed',bottom:'24px',left:'50%',transform:'translateX(-50%)',background:cols[type]||cols.green,color:type==='red'?'#fff':'#000',padding:'12px 20px',borderRadius:'12px',fontSize:'13px',fontWeight:'700',fontFamily:"'Syne',sans-serif",zIndex:'999',maxWidth:'90vw',textAlign:'center',boxShadow:'0 4px 20px rgba(0,0,0,.4)',opacity:'0',transition:'opacity .2s'});
+  document.body.appendChild(el);
+  setTimeout(()=>el.style.opacity='1',10);
+  setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),300);},3500);
+}
+</script>
+</body>
+</html>
